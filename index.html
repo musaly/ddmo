@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forget Raven Authentication</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .page {
+            background-color: white;
+            border-radius: 8px;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            color: #333;
+        }
+        
+        .title {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .subtitle {
+            font-size: 20px;
+            margin-bottom: 40px;
+            color: #333;
+        }
+        
+        .input-container {
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #333;
+        }
+        
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #555;
+        }
+        
+        .footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .footer a {
+            color: #333;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        /* Page visibility */
+        #entry-page {
+            grid-column: 1 / 2;
+            grid-row: 1 / 2;
+            display: flex;
+        }
+        
+        #genuine-page {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+            display: none;
+        }
+        
+        #pirated-page {
+            grid-column: 2 / 3;
+            grid-row: 2 / 3;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Entry Page -->
+        <div class="page" id="entry-page">
+            <div class="logo">Forget Raven</div>
+            <h2 class="title">Authentication</h2>
+            <div class="input-container">
+                <input type="text" id="code-input" placeholder="Enter authentication code" autocomplete="off">
+            </div>
+            <button id="check-button">CHECK</button>
+            <div class="footer">
+                <a href="https://forgetraven.story" target="_blank">FORGETRAVEN®</a>
+            </div>
+        </div>
+        
+        <!-- Genuine Page -->
+        <div class="page" id="genuine-page">
+            <div class="logo">Forget Raven</div>
+            <h2 class="subtitle">This product is genuine!</h2>
+            <button id="return-genuine">RETURN</button>
+            <div class="footer">
+                <a href="https://forgetraven.story" target="_blank">FORGETRAVEN®</a>
+            </div>
+        </div>
+        
+        <!-- Pirated Page -->
+        <div class="page" id="pirated-page">
+            <div class="logo">Forget Raven</div>
+            <h2 class="subtitle">This product is pirated!</h2>
+            <button id="return-pirated">RETURN</button>
+            <div class="footer">
+                <a href="https://forgetraven.story" target="_blank">FORGETRAVEN®</a>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Read the code file and store codes in a set for quick lookup
+        let validCodes = new Set();
+        
+        // Fetch the code file
+        fetch('兑换码.txt')
+            .then(response => response.text())
+            .then(data => {
+                // Split the file content by lines and extract codes
+                const lines = data.split('\n');
+                lines.forEach(line => {
+                    // Extract code after the "→" character
+                    const code = line.split('→')[1];
+                    if (code) {
+                        validCodes.add(code.trim());
+                    }
+                });
+                console.log('Loaded', validCodes.size, 'valid codes');
+            })
+            .catch(error => {
+                console.error('Error loading codes:', error);
+            });
+        
+        // Elements
+        const entryPage = document.getElementById('entry-page');
+        const genuinePage = document.getElementById('genuine-page');
+        const piratedPage = document.getElementById('pirated-page');
+        const codeInput = document.getElementById('code-input');
+        const checkButton = document.getElementById('check-button');
+        const returnGenuine = document.getElementById('return-genuine');
+        const returnPirated = document.getElementById('return-pirated');
+        
+        // Check button event
+        checkButton.addEventListener('click', checkCode);
+        
+        // Enter key event for input
+        codeInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkCode();
+            }
+        });
+        
+        // Return button events
+        returnGenuine.addEventListener('click', showEntryPage);
+        returnPirated.addEventListener('click', showEntryPage);
+        
+        // Return key event for result pages
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' || e.key === 'Backspace') {
+                // Check if we're on a result page
+                if (genuinePage.style.display === 'flex' || piratedPage.style.display === 'flex') {
+                    showEntryPage();
+                }
+            }
+        });
+        
+        // Check code function
+        function checkCode() {
+            const code = codeInput.value.trim();
+            
+            if (!code) {
+                alert('Please enter a code');
+                return;
+            }
+            
+            if (validCodes.has(code)) {
+                // Code is valid, show genuine page
+                entryPage.style.display = 'none';
+                genuinePage.style.display = 'flex';
+                piratedPage.style.display = 'none';
+            } else {
+                // Code is invalid, show pirated page
+                entryPage.style.display = 'none';
+                genuinePage.style.display = 'none';
+                piratedPage.style.display = 'flex';
+            }
+        }
+        
+        // Show entry page function
+        function showEntryPage() {
+            entryPage.style.display = 'flex';
+            genuinePage.style.display = 'none';
+            piratedPage.style.display = 'none';
+            codeInput.value = '';
+            codeInput.focus();
+        }
+    </script>
+</body>
+</html>
